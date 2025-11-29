@@ -96,6 +96,13 @@ where
     let deadline = SESSION_EXPIRATION.to_std().expect("valid duration");
     let session_ttl = actix_web::cookie::time::Duration::new(SESSION_EXPIRATION.num_seconds(), 0);
 
+
+    // Read bind address from environment variable, default to "127.0.0.1:8080"
+    let bind_address = std::env::var("NERVEMQ_BIND_ADDRESS").unwrap_or_else(|_| "127.0.0.1:8080".to_string());
+    let mut split = bind_address.splitn(2, ':');
+    let host = split.next().unwrap_or("127.0.0.1");
+    let port = split.next().and_then(|p| p.parse().ok()).unwrap_or(8080);
+
     HttpServer::new(move || {
         let session_middleware =
             SessionMiddleware::builder(session_store.clone(), secret_key.clone())
@@ -145,8 +152,7 @@ where
             .app_data(json_cfg)
             .app_data(form_cfg)
     })
-    // .bind_openssl(("127.0.0.1", 8080), ssl_acceptor)?
-    .bind(("127.0.0.1", 8080))?
+    .bind((host, port))?
     .run()
     .await?;
 
