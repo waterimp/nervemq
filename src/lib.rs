@@ -103,6 +103,12 @@ where
     let host = split.next().unwrap_or("127.0.0.1");
     let port = split.next().and_then(|p| p.parse().ok()).unwrap_or(8080);
 
+    // Read number of workers from environment variable, default to 32
+    let num_workers = std::env::var("NERVEMQ_NUM_WORKERS")
+        .ok()
+        .and_then(|s| s.parse::<usize>().ok())
+        .unwrap_or(32);
+
     HttpServer::new(move || {
         let session_middleware =
             SessionMiddleware::builder(session_store.clone(), secret_key.clone())
@@ -153,6 +159,7 @@ where
             .app_data(form_cfg)
     })
     .bind((host, port))?
+    .workers(num_workers)
     .run()
     .await?;
 
